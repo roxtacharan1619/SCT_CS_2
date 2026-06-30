@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Image Encryption Tool</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+
+background:linear-gradient(135deg,#4facfe,#00f2fe);
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+
+}
+
+.container{
+
+width:650px;
+background:rgba(255,255,255,.15);
+backdrop-filter:blur(10px);
+padding:30px;
+border-radius:15px;
+box-shadow:0 8px 20px rgba(0,0,0,.3);
+color:white;
+text-align:center;
+
+}
+
+h2{
+
+margin-bottom:20px;
+
+}
+
+.upload{
+
+border:2px dashed white;
+padding:25px;
+border-radius:10px;
+cursor:pointer;
+margin-bottom:20px;
+
+}
+
+.upload:hover{
+
+background:rgba(255,255,255,.1);
+
+}
+
+input[type=file]{
+
+display:none;
+
+}
+
+input[type=number]{
+
+padding:10px;
+width:180px;
+border:none;
+border-radius:5px;
+margin:10px;
+
+}
+
+button{
+
+padding:12px 18px;
+margin:8px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-size:15px;
+transition:.3s;
+
+}
+
+.encrypt{
+
+background:#27ae60;
+color:white;
+
+}
+
+.decrypt{
+
+background:#e67e22;
+color:white;
+
+}
+
+.download{
+
+background:#3498db;
+color:white;
+
+}
+
+.reset{
+
+background:#e74c3c;
+color:white;
+
+}
+
+button:hover{
+
+transform:scale(1.05);
+
+}
+
+canvas{
+
+margin-top:20px;
+max-width:100%;
+border-radius:10px;
+background:white;
+
+}
+
+.info{
+
+margin-top:15px;
+font-size:14px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🔒 Image Encryption Tool</h2>
+
+<label class="upload" for="imageInput">
+
+📂 Click or Drag Image Here
+
+</label>
+
+<input type="file" id="imageInput" accept="image/*">
+
+<br>
+
+<input type="number" id="key" value="20" min="1" max="255">
+
+<br>
+
+<button class="encrypt" onclick="encryptImage()">Encrypt</button>
+
+<button class="decrypt" onclick="decryptImage()">Decrypt</button>
+
+<button class="download" onclick="downloadImage()">Download</button>
+
+<button class="reset" onclick="resetImage()">Reset</button>
+
+<div class="info" id="info"></div>
+
+<canvas id="canvas"></canvas>
+
+</div>
+
+<script>
+
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+
+const input=document.getElementById("imageInput");
+
+const info=document.getElementById("info");
+
+let originalData=null;
+
+input.addEventListener("change",loadImage);
+
+function loadImage(e){
+
+const file=e.target.files[0];
+
+if(!file) return;
+
+const reader=new FileReader();
+
+reader.onload=function(event){
+
+const img=new Image();
+
+img.onload=function(){
+
+canvas.width=img.width;
+
+canvas.height=img.height;
+
+ctx.drawImage(img,0,0);
+
+originalData=ctx.getImageData(0,0,canvas.width,canvas.height);
+
+info.innerHTML=`Image Loaded : ${img.width} × ${img.height}`;
+
+}
+
+img.src=event.target.result;
+
+}
+
+reader.readAsDataURL(file);
+
+}
+
+function process(encrypt){
+
+let key=parseInt(document.getElementById("key").value);
+
+if(isNaN(key)||key<1||key>255){
+
+alert("Enter key between 1 and 255");
+
+return;
+
+}
+
+let imageData=ctx.getImageData(0,0,canvas.width,canvas.height);
+
+let d=imageData.data;
+
+for(let i=0;i<d.length;i+=4){
+
+for(let j=0;j<3;j++){
+
+if(encrypt)
+
+d[i+j]=(d[i+j]+key)%256;
+
+else
+
+d[i+j]=(d[i+j]-key+256)%256;
+
+}
+
+}
+
+ctx.putImageData(imageData,0,0);
+
+}
+
+function encryptImage(){
+
+process(true);
+
+}
+
+function decryptImage(){
+
+process(false);
+
+}
+
+function resetImage(){
+
+if(originalData)
+
+ctx.putImageData(originalData,0,0);
+
+}
+
+function downloadImage(){
+
+const link=document.createElement("a");
+
+link.download="encrypted_image.png";
+
+link.href=canvas.toDataURL();
+
+link.click();
+
+}
+
+// Drag Drop
+
+const upload=document.querySelector(".upload");
+
+upload.addEventListener("dragover",e=>{
+
+e.preventDefault();
+
+upload.style.background="rgba(255,255,255,.2)";
+
+});
+
+upload.addEventListener("dragleave",()=>{
+
+upload.style.background="transparent";
+
+});
+
+upload.addEventListener("drop",e=>{
+
+e.preventDefault();
+
+upload.style.background="transparent";
+
+input.files=e.dataTransfer.files;
+
+input.dispatchEvent(new Event("change"));
+
+});
+
+</script>
+</body>
+</html>
